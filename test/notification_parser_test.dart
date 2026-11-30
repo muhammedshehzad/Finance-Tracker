@@ -143,6 +143,56 @@ void main() {
     });
   });
 
+  group('kept despite words that usually mean noise', () {
+    test('debit SMS that warns never to share an OTP', () {
+      expectPayment(
+        p.parse(
+          'AX-HDFCBK',
+          'Rs.500.00 debited from A/c XX1234 on 30-11-26 to VPA rahul@okicici (UPI Ref No 533412987654). '
+              'Never share your OTP or PIN with anyone.',
+          sms: true,
+        ),
+        PaymentDirection.debit,
+        50000,
+        ref: '533412987654',
+      );
+    });
+    test('debit SMS that ends with the balance', () {
+      expectPayment(
+        p.parse(
+          'JD-ICICIB',
+          'ICICI Bank Acct XX123 debited for Rs 240.00 on 30-Nov-26; SWIGGY credited. UPI:633498765432. '
+              'Available balance is Rs 10,240.00',
+          sms: true,
+        ),
+        PaymentDirection.debit,
+        24000,
+        account: '123',
+      );
+    });
+    test('payment with a scratch card', () {
+      expectPayment(
+        p.parse('Payment successful', 'Paid ₹200 to Zepto. You won a scratch card!'),
+        PaymentDirection.debit,
+        20000,
+        to: 'Zepto',
+      );
+    });
+    test('fraud line that mentions a request', () {
+      expectPayment(
+        p.parse(
+          'VM-KOTAKB',
+          'Sent Rs.300.00 from Kotak Bank AC X4321 to anu@ybl on 30-11-26. UPI Ref 633411112222. '
+              'Not requested by you? Call 18602662666',
+          sms: true,
+        ),
+        PaymentDirection.debit,
+        30000,
+        account: '4321',
+      );
+    });
+  });
+
   group('ignored', () {
     for (final (title, text, sms) in [
       ('AX-HDFCBK', '123456 is the OTP for your txn of Rs 2,000 at AMAZON. Do not share.', true),
@@ -154,6 +204,10 @@ void main() {
       ('Ayesha', 'can you send me rs 500 for the cab', true),
       ('Ayesha', 'I paid rs 500 for the cab, will settle later', true),
       ('Autopay', 'Rs 799 will be debited on 1 Dec for Netflix', false),
+      ('AX-HDFCBK', 'Your OTP is 482913 for payment of Rs 500 at FLIPKART. Valid for 5 min.', true),
+      ('AX-SBICRD', 'OTP for transaction of Rs 1,200 to be debited from card XX4321 at MYNTRA', true),
+      ('Rahul Kumar', 'Rahul Kumar is requesting ₹500', false),
+      ('Offer', 'Get ₹50 cashback on your next payment of ₹500', false),
     ]) {
       test(text, () => expect(p.parse(title, text, sms: sms), isNull));
     }

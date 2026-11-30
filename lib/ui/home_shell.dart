@@ -44,6 +44,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A payment made while the app is open shows up straight away.
+    ref.read(captureChannelProvider).listen(() => ref.read(actionsProvider).syncCaptures());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await ref.read(actionsProvider).syncCaptures();
       final posted = await ref.read(actionsProvider).runStartupTasks();

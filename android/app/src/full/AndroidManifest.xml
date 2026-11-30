@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets capture settings ask to run without battery limits, so Android
+         does not stop the notification listener. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <application>
         <service
             android:name="com.shehzad.finance_tracker.PaymentNotificationListener"

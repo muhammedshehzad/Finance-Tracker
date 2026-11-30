@@ -66,15 +66,45 @@ class NotificationParser {
     caseSensitive: false,
   );
 
+  /// Messages that are never a completed payment, whatever else they say.
   static final _ignore = RegExp(
-    r'\botp\b|one[- ]time password|verification code|'
-    r'request(?:ed|ing)?\b|collect request|asking for|'
-    r'\bdue\b|reminder|will be (?:debited|deducted|auto)|scheduled|upcoming|mandate (?:created|set)|autopay (?:set|registered)|'
-    r'\bfailed\b|declined|unsuccessful|could not|reversed|pending|'
-    r'cashback|offer|win |won |reward|coupon|scratch card|'
-    r'balance is|avl bal is|available balance is|minimum amount|statement',
+    r'collect request|payment request|money request|\brequesting\b|asking for|'
+    r'\brequested\s+(?:₹|rs\.?|inr|money|a payment|payment)|\brequest(?:ed)?\s+(?:for|of)\s+(?:₹|rs\.?|inr)|'
+    r'sent you a (?:payment |money )?request|'
+    r'\bdue\b|reminder|(?:will|to) be (?:debited|deducted|credited|auto)|scheduled|upcoming|'
+    r'mandate (?:created|set)|autopay (?:set|registered)|'
+    r'\bfailed\b|declined|unsuccessful|could not|reversed|pending|minimum amount|statement',
     caseSensitive: false,
   );
+
+  /// An OTP code: "482913 is your OTP", "OTP is 482913".
+  static final _otpCode = RegExp(
+    r'\b[0-9]{4,8}\s+is\s+(?:your|the)\b|\b(?:otp|code|password)\s*(?:is|:)\s*[0-9]{4,8}\b',
+    caseSensitive: false,
+  );
+
+  /// Words that also turn up under real payments: banks add "never share
+  /// your OTP" to debit SMS, UPI apps add a scratch card to a payment, and
+  /// banks often end with the balance. These drop a message only when it
+  /// does not say that money moved.
+  static final _soft = RegExp(
+    r'\botp\b|one[- ]time password|verification code|passcode|'
+    r'cashback|offer|\bwin\b|\bwon\b|reward|coupon|scratch card|'
+    r'balance is|avl bal is|available balance is',
+    caseSensitive: false,
+  );
+
+  /// Wording of a payment that already happened.
+  static final _done = RegExp(
+    r'\b(?:debited|credited|paid|sent|received|spent|withdrawn|deducted|deposited|refunded|transferred)\b|'
+    r'\b(?:dr|cr)\b|\bdebit\s+(?:of\s+)?(?:₹|rs\.?|inr)',
+    caseSensitive: false,
+  );
+
+  /// Whether [body] is not a completed payment. The Android listener drops
+  /// OTPs by the same rule before anything is written to disk.
+  static bool ignored(String body) =>
+      _ignore.hasMatch(body) || _otpCode.hasMatch(body) || (_soft.hasMatch(body) && !_done.hasMatch(body));
 
   /// Canara and some other banks write only "Dr." or "Cr." beside the
   /// amount, and Axis starts with "Debit INR". A bare "credit" is left out,
@@ -107,7 +137,7 @@ class NotificationParser {
   /// also name an account or card, or carry a reference.
   ParsedPayment? parse(String title, String text, {bool sms = false}) {
     final body = '$title. $text'.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (_ignore.hasMatch(body)) return null;
+    if (ignored(body)) return null;
 
     final amountMatch = _amount.firstMatch(body) ?? (sms ? _bareAmount.firstMatch(body) : null);
     if (amountMatch == null) return null;

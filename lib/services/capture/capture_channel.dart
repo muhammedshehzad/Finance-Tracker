@@ -28,6 +28,30 @@ class RawNotification {
   final DateTime postedAt;
 }
 
+/// Whether Android lets the listener run, as capture settings shows it.
+class ListenerStatus {
+  factory ListenerStatus.fromMap(Map<Object?, Object?> m) => ListenerStatus(
+    enabled: m['enabled'] == true,
+    connected: m['connected'] == true,
+    batteryUnrestricted: m['batteryUnrestricted'] == true,
+  );
+
+  const ListenerStatus({required this.enabled, required this.connected, required this.batteryUnrestricted});
+
+  static const off = ListenerStatus(enabled: false, connected: false, batteryUnrestricted: false);
+
+  /// Notification access is switched on.
+  final bool enabled;
+
+  /// Android has the listener running right now. Access can be on while it
+  /// is not, after the phone stopped the app to save battery.
+  final bool connected;
+
+  /// The app is exempt from battery optimisation, so Android is far less
+  /// likely to stop the listener.
+  final bool batteryUnrestricted;
+}
+
 /// Talks to the native notification listener. Android only.
 class CaptureChannel {
   const CaptureChannel();
@@ -44,12 +68,40 @@ class CaptureChannel {
 
   Future<void> openSettings() => _channel.invokeMethod<void>('openSettings');
 
-  /// Everything the listener kept since the last call, and clears it.
-  /// Lines that fail to decode are skipped.
+  Future<ListenerStatus> status() async {
+    if (!supported) return ListenerStatus.off;
+    final m = await _channel.invokeMapMethod<Object?, Object?>('status');
+    return m == null ? ListenerStatus.off : ListenerStatus.fromMap(m);
+  }
+
+  /// Asks Android to start the listener again.
+  Future<void> rebind() => _channel.invokeMethod<void>('rebind');
+
+  Future<void> openBatterySettings() => _channel.invokeMethod<void>('openBatterySettings');
+
+  Future<void> openAppInfo() => _channel.invokeMethod<void>('openAppInfo');
+
+  /// Calls [onCaptured] whenever the listener keeps a payment while the app
+  /// is open.
+  void listen(void Function() onCaptured) {
+    if (!supported) return;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'captured') onCaptured();
+    });
+  }
+
+  /// Everything the listener kept that is not yet confirmed with [ack].
+  /// The same lines come back until then, so nothing is lost if storing
+  /// them fails. Lines that fail to decode are skipped.
   Future<List<RawNotification>> drain() async {
     if (!supported) return const [];
     final lines = await _channel.invokeListMethod<String>('drain') ?? const [];
     return [for (final l in lines) ?_decode(l)];
+  }
+
+  /// Confirms that everything the last [drain] returned is stored.
+  Future<void> ack() async {
+    if (supported) await _channel.invokeMethod<void>('ack');
   }
 
   static RawNotification? _decode(String line) {

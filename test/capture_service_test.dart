@@ -13,16 +13,19 @@ import 'package:finance_tracker/state/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+/// Behaves like the listener: drained captures come back until acked.
 class FakeChannel extends CaptureChannel {
   FakeChannel(this.queue);
   final List<RawNotification> queue;
+  int acks = 0;
   @override
   bool get supported => true;
   @override
-  Future<List<RawNotification>> drain() async {
-    final out = List.of(queue);
+  Future<List<RawNotification>> drain() async => List.of(queue);
+  @override
+  Future<void> ack() async {
+    acks++;
     queue.clear();
-    return out;
   }
 }
 
@@ -35,11 +38,13 @@ RawNotification n(String package, String title, String text, DateTime at, [Strin
 void main() {
   sqfliteFfiInit();
   late FinanceRepository repo;
+  late AppDatabase db;
   late Directory dir;
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('capture');
-    repo = FinanceRepository(await AppDatabase.open(factory: databaseFactoryFfi, path: '${dir.path}/t.db'));
+    db = await AppDatabase.open(factory: databaseFactoryFfi, path: '${dir.path}/t.db');
+    repo = FinanceRepository(db);
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
@@ -69,6 +74,43 @@ void main() {
     expect(pending.singleWhere((c) => c.direction == PaymentDirection.credit).counterparty, 'Arif Khan');
 
     expect(await service.sync(), 0, reason: 'queue drained');
+  });
+
+  test('the same notification posted again is stored once, a repeat payment later is kept', () async {
+    final t0 = DateTime(2026, 11, 30, 9);
+    final queue = [
+      n(gpay, '₹10 paid to Chai Point', 'Paid using HDFC Bank', t0, 'a'),
+      // Reposted 40 seconds later with a new key: same payment.
+      n(gpay, '₹10 paid to Chai Point', 'Paid using HDFC Bank', t0.add(const Duration(seconds: 40)), 'b'),
+      // A second tea 20 minutes later: a new payment.
+      n(gpay, '₹10 paid to Chai Point', 'Paid using HDFC Bank', t0.add(const Duration(minutes: 20)), 'c'),
+    ];
+    expect(await CaptureService(repo, channel: FakeChannel(queue)).sync(), 2);
+  });
+
+  test('captures are confirmed to the listener only after they are stored', () async {
+    final channel = FakeChannel([n(gpay, '₹450 paid to Swiggy', 'Paid using HDFC Bank', DateTime(2026, 11, 30))]);
+    final service = CaptureService(repo, channel: channel);
+    expect(await service.sync(), 1);
+    expect(channel.acks, 1);
+    expect(channel.queue, isEmpty);
+  });
+
+  test('a failed store keeps the captures for the next sync', () async {
+    final channel = FakeChannel([n(gpay, '₹450 paid to Swiggy', 'Paid using HDFC Bank', DateTime(2026, 11, 30))]);
+    await db.close();
+    await expectLater(CaptureService(repo, channel: channel).sync(), throwsA(anything));
+    expect(channel.acks, 0);
+    expect(channel.queue, hasLength(1), reason: 'not acked, so the listener still has it');
+  });
+
+  test('overlapping syncs share one run', () async {
+    final channel = FakeChannel([n(gpay, '₹450 paid to Swiggy', 'Paid using HDFC Bank', DateTime(2026, 11, 30))]);
+    final service = CaptureService(repo, channel: channel);
+    final results = await Future.wait([service.sync(), service.sync()]);
+    expect(results, [1, 1]);
+    expect(channel.acks, 1);
+    expect(await repo.capturedPayments(), hasLength(1));
   });
 
   test('a capture whose UPI reference is already recorded is set aside', () async {
