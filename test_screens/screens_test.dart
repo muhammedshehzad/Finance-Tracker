@@ -15,6 +15,7 @@ import 'package:finance_tracker/data/models/recurring_rule.dart';
 import 'package:finance_tracker/data/models/txn.dart';
 import 'package:finance_tracker/services/capture/capture_channel.dart';
 import 'package:finance_tracker/services/capture/notification_parser.dart';
+import 'package:finance_tracker/services/report/report_data.dart';
 import 'package:finance_tracker/state/providers.dart';
 import 'package:finance_tracker/ui/backup/auto_backup_page.dart';
 import 'package:finance_tracker/ui/capture/capture_settings_page.dart';
@@ -22,6 +23,7 @@ import 'package:finance_tracker/ui/capture/captured_payments_page.dart';
 import 'package:finance_tracker/ui/goals/goals_page.dart';
 import 'package:finance_tracker/ui/home_shell.dart';
 import 'package:finance_tracker/ui/import/import_page.dart';
+import 'package:finance_tracker/ui/reports/reports_page.dart';
 import 'package:finance_tracker/ui/stats/insights_page.dart';
 import 'package:finance_tracker/ui/theme.dart';
 import 'package:flutter/services.dart';
@@ -205,6 +207,13 @@ class _FakeChannel extends CaptureChannel {
   Future<Set<String>?> packages() async => null;
   @override
   Future<List<RawNotification>> drain() async => const [];
+  @override
+  Future<ListenerStatus> status() async =>
+      const ListenerStatus(enabled: true, connected: true, batteryUnrestricted: true);
+  @override
+  Future<void> ack() async {}
+  @override
+  void listen(void Function() onCaptured) {}
 }
 
 var _fontsLoaded = false;
@@ -231,6 +240,10 @@ void main() {
           await _load('Roboto', ['$_fonts/Roboto-Regular.ttf', '$_fonts/Roboto-Medium.ttf', '$_fonts/Roboto-Bold.ttf']);
           await _load('MaterialIcons', ['$_fonts/MaterialIcons-Regular.otf']);
           await _load('NotoColorEmoji', ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf']);
+          await _load('Inter', [
+            for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'assets/fonts/Inter-$w.ttf',
+          ]);
+          await _load('InterDisplay', ['assets/fonts/InterDisplay-SemiBold.ttf']);
         }
         repo = await _seed();
       });
@@ -353,6 +366,10 @@ void main() {
       await shot('22_auto_backup');
       await tester.drag(find.byType(ListView).last, const Offset(0, -420));
       await shot('23_drive_backup');
+      nav.push(MaterialPageRoute<void>(builder: (_) => ReportsPage(initial: ReportPeriod.month(DateTime.now()))));
+      await shot('24_reports');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+      await shot('25_reports_scrolled');
     });
   }
 }

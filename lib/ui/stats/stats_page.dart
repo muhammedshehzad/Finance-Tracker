@@ -7,9 +7,11 @@ import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../../data/models/category.dart';
 import '../../data/models/txn.dart';
+import '../../services/report/report_data.dart';
 import '../../state/providers.dart';
 import '../icons.dart';
 import '../motion.dart';
+import '../reports/reports_page.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_tile.dart';
 import 'insights_page.dart';
@@ -32,7 +34,19 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final lookups = ref.watch(lookupsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const MonthSwitcher(), centerTitle: false),
+      appBar: AppBar(
+        title: const MonthSwitcher(),
+        centerTitle: false,
+        actions: [
+          IconButton(
+            tooltip: 'Report for this month',
+            icon: const AppIcon(AppIcons.report),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => ReportsPage(initial: ReportPeriod.month(month)))),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

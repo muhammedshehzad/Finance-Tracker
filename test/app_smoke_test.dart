@@ -6,6 +6,7 @@ import 'package:finance_tracker/data/models/goal.dart';
 import 'package:finance_tracker/data/models/txn.dart';
 import 'package:finance_tracker/main.dart';
 import 'package:finance_tracker/state/providers.dart';
+import 'package:finance_tracker/ui/more/more_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -72,9 +73,18 @@ void main() {
     }
     expect(find.text('Recurring payments'), findsOneWidget);
 
-    for (final page in ['Recurring payments', 'Categories', 'Budgets', 'Automatic backup']) {
+    for (final page in ['Reports', 'Recurring payments', 'Categories', 'Budgets', 'Automatic backup']) {
+      await tester.scrollUntilVisible(
+        find.text(page),
+        200,
+        scrollable: find.descendant(of: find.byType(MorePage), matching: find.byType(Scrollable)).first,
+      );
       await tester.tap(find.text(page).first);
       await settle();
+      if (page == 'Reports') {
+        expect(find.text('Share PDF'), findsOneWidget);
+        expect(find.text('MONTHLY REPORT'), findsOneWidget);
+      }
       if (page == 'Automatic backup') {
         expect(find.text('Google Drive backup is off'), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Sign in with Google'), 200);
@@ -84,6 +94,11 @@ void main() {
       await settle();
     }
 
+    await tester.scrollUntilVisible(
+      find.text('Savings goals'),
+      -200,
+      scrollable: find.descendant(of: find.byType(MorePage), matching: find.byType(Scrollable)).first,
+    );
     await tester.tap(find.text('Savings goals').first);
     await settle();
     expect(find.text('Goa trip'), findsOneWidget);

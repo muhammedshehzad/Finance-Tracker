@@ -24,6 +24,7 @@ import '../goals/goals_page.dart';
 import '../icons.dart';
 import '../import/import_page.dart';
 import '../recurring/recurring_page.dart';
+import '../reports/reports_page.dart';
 import '../widgets/common.dart';
 
 /// Settings and less frequent tools: import, export, backup, capture.
@@ -129,6 +130,12 @@ class MorePage extends ConsumerWidget {
               final n => '$n payments waiting to add',
             }),
             onTap: () => open(const CapturedPaymentsPage()),
+          ),
+          ListTile(
+            leading: const AppIcon(AppIcons.report),
+            title: const Text('Reports'),
+            subtitle: const Text('Share a PDF or an image of any month, year or dates'),
+            onTap: () => open(const ReportsPage()),
           ),
           ListTile(
             leading: const AppIcon(AppIcons.recurring),

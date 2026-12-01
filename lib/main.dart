@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -13,6 +15,10 @@ import 'ui/theme.dart';
 /// Opens the database and starts the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The Inter font used in reports, shown on the app's licences page.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Inter'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   Intl.defaultLocale = 'en_IN';
   await initializeDateFormatting('en_IN');
   final database = await AppDatabase.open();

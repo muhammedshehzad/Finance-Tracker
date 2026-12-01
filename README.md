@@ -50,6 +50,7 @@
 - Monthly and per-category budgets
 - Savings goals with progress and the monthly amount needed
 - Daily, calendar and monthly views, a category breakdown, search, and monthly insights against the previous month
+- Reports for a month, a year or any dates, shared as a PDF with every entry or as an image summary
 
 **Data and security**
 
@@ -160,7 +161,8 @@ lib/
   core/       money and date helpers
   data/       models, SQLite schema and migrations, repository
   services/   parsers, backup, recurring engine, reminders, export,
-              ai/ (Gemini), import/ (Excel and CSV), capture/ (notifications)
+              ai/ (Gemini), import/ (Excel and CSV), capture/ (notifications),
+              report/ (PDF reports)
   state/      Riverpod providers and actions
   ui/         screens, grouped by feature
 android/      notification listener and platform channels (Kotlin)
@@ -194,3 +196,5 @@ On Android 13 and later, the notification access switch is greyed out for sidelo
 Copyright 2026 Muhammed Shehzad. All rights reserved.
 
 This code is not licensed for use, copying, modification or distribution.
+
+The Inter typeface in `assets/fonts/` is by Rasmus Andersson and is used under the SIL Open Font License 1.1; see `assets/fonts/OFL.txt`.

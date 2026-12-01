@@ -79,6 +79,9 @@ abstract final class AppIcons {
   static const takeOut = HugeIcons.strokeRoundedMoneyRemove02;
   static const archive = HugeIcons.strokeRoundedArchive02;
   static const insights = HugeIcons.strokeRoundedIdea01;
+  static const report = HugeIcons.strokeRoundedAnalytics01;
+  static const pdf = HugeIcons.strokeRoundedPdf02;
+  static const image = HugeIcons.strokeRoundedImage02;
   static const up = HugeIcons.strokeRoundedArrowUpRight01;
   static const down = HugeIcons.strokeRoundedArrowDownRight01;
 }
