@@ -114,99 +114,164 @@ class MorePage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          ListTile(
-            leading: const AppIcon(AppIcons.capture),
-            title: const Text('Payment capture'),
-            subtitle: const Text('Pick up payments from Google Pay, PhonePe and bank SMS'),
-            onTap: () => open(const CaptureSettingsPage()),
+          _Section(
+            title: 'Payment capture',
+            children: [
+              ListTile(
+                leading: const AppIcon(AppIcons.capture),
+                title: const Text('Payment capture'),
+                subtitle: const Text('Pick up payments from Google Pay, PhonePe and bank SMS'),
+                onTap: () => open(const CaptureSettingsPage()),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.inbox),
+                title: const Text('Captured payments'),
+                subtitle: Text(switch (ref.watch(pendingCapturesProvider).asData?.value.length ?? 0) {
+                  0 => 'Nothing waiting to add',
+                  1 => '1 payment waiting to add',
+                  final n => '$n payments waiting to add',
+                }),
+                onTap: () => open(const CapturedPaymentsPage()),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const AppIcon(AppIcons.inbox),
-            title: const Text('Captured payments'),
-            subtitle: Text(switch (ref.watch(pendingCapturesProvider).asData?.value.length ?? 0) {
-              0 => 'Nothing waiting to add',
-              1 => '1 payment waiting to add',
-              final n => '$n payments waiting to add',
-            }),
-            onTap: () => open(const CapturedPaymentsPage()),
+          _Section(
+            title: 'Plan and review',
+            children: [
+              ListTile(
+                leading: const AppIcon(AppIcons.report),
+                title: const Text('Reports'),
+                subtitle: const Text('Share a PDF or an image of any month, year or dates'),
+                onTap: () => open(const ReportsPage()),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.budget),
+                title: const Text('Budgets'),
+                onTap: () => open(const BudgetSettingsPage()),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.goal),
+                title: const Text('Savings goals'),
+                subtitle: const Text('Put money aside toward a trip, a phone or a fund'),
+                onTap: () => open(const GoalsPage()),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.recurring),
+                title: const Text('Recurring payments'),
+                subtitle: const Text('Rent, EMIs, subscriptions, salary'),
+                onTap: () => open(const RecurringPage()),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.categories),
+                title: const Text('Categories'),
+                subtitle: const Text('Names, icons and the words voice entry listens for'),
+                onTap: () => open(const CategoriesPage()),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const AppIcon(AppIcons.report),
-            title: const Text('Reports'),
-            subtitle: const Text('Share a PDF or an image of any month, year or dates'),
-            onTap: () => open(const ReportsPage()),
+          _Section(
+            title: 'Your data',
+            children: [
+              ListTile(
+                leading: const AppIcon(AppIcons.importFile),
+                title: const Text('Import from Excel'),
+                subtitle: const Text('Bring in past entries from an .xlsx or .csv file'),
+                onTap: () => open(const ImportPage()),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.exportFile),
+                title: const Text('Export to CSV'),
+                subtitle: const Text('Opens in Excel or Google Sheets'),
+                onTap: () => _export(context, ref),
+              ),
+              const _AutoBackupTile(),
+              ListTile(
+                leading: const AppIcon(AppIcons.backup),
+                title: const Text('Back up now'),
+                subtitle: const Text('Save all your data to one file and share it, e.g. to Google Drive'),
+                onTap: () => _backUp(context, ref),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.restore),
+                title: const Text('Restore from a backup'),
+                subtitle: const Text('Replaces what is in the app. Screenshots aren\'t included'),
+                onTap: () => _restore(context, ref),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.drive),
+                title: const Text('Restore from Google Drive'),
+                subtitle: const Text('Pick one of the weekly backups saved there'),
+                onTap: () => restoreFromDrive(context, ref),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const AppIcon(AppIcons.recurring),
-            title: const Text('Recurring payments'),
-            subtitle: const Text('Rent, EMIs, subscriptions, salary'),
-            onTap: () => open(const RecurringPage()),
+          _Section(
+            title: 'Privacy and security',
+            children: [
+              const _AppLockTile(),
+              ListTile(
+                leading: const AppIcon(AppIcons.ai),
+                title: const Text('Reading screenshots and voice'),
+                subtitle: Text(
+                  GeminiConfig.isConfigured
+                      ? 'Gemini reads them, so they are sent to Google'
+                      : 'Read on the phone. Nothing leaves it',
+                ),
+                onTap: () => _explainReading(context),
+              ),
+              const ListTile(
+                leading: AppIcon(AppIcons.privacy),
+                title: Text('Your entries stay on this phone'),
+                subtitle: Text('Back up regularly: uninstalling the app deletes its data.'),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const AppIcon(AppIcons.categories),
-            title: const Text('Categories'),
-            subtitle: const Text('Names, icons and the words voice entry listens for'),
-            onTap: () => open(const CategoriesPage()),
-          ),
-          ListTile(
-            leading: const AppIcon(AppIcons.budget),
-            title: const Text('Budgets'),
-            onTap: () => open(const BudgetSettingsPage()),
-          ),
-          ListTile(
-            leading: const AppIcon(AppIcons.goal),
-            title: const Text('Savings goals'),
-            subtitle: const Text('Put money aside toward a trip, a phone or a fund'),
-            onTap: () => open(const GoalsPage()),
-          ),
-          ListTile(
-            leading: const AppIcon(AppIcons.importFile),
-            title: const Text('Import from Excel'),
-            subtitle: const Text('Bring in past entries from an .xlsx or .csv file'),
-            onTap: () => open(const ImportPage()),
-          ),
-          ListTile(
-            leading: const AppIcon(AppIcons.exportFile),
-            title: const Text('Export to CSV'),
-            subtitle: const Text('Opens in Excel or Google Sheets'),
-            onTap: () => _export(context, ref),
-          ),
-          const _AutoBackupTile(),
-          ListTile(
-            leading: const AppIcon(AppIcons.backup),
-            title: const Text('Back up now'),
-            subtitle: const Text('Save all your data to one file and share it, e.g. to Google Drive'),
-            onTap: () => _backUp(context, ref),
-          ),
-          ListTile(
-            leading: const AppIcon(AppIcons.restore),
-            title: const Text('Restore from a backup'),
-            subtitle: const Text('Replaces what is in the app. Screenshots aren\'t included'),
-            onTap: () => _restore(context, ref),
-          ),
-          ListTile(
-            leading: const AppIcon(AppIcons.drive),
-            title: const Text('Restore from Google Drive'),
-            subtitle: const Text('Pick one of the weekly backups saved there'),
-            onTap: () => restoreFromDrive(context, ref),
-          ),
-          const Divider(),
-          const _AppLockTile(),
-          ListTile(
-            leading: const AppIcon(AppIcons.ai),
-            title: const Text('Reading screenshots and voice'),
-            subtitle: Text(
-              GeminiConfig.isConfigured
-                  ? 'Gemini reads them, so they are sent to Google'
-                  : 'Read on the phone. Nothing leaves it',
+        ],
+      ),
+    );
+  }
+}
+
+/// A heading and its rows on one rounded panel, as phone settings group
+/// them.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            onTap: () => _explainReading(context),
           ),
-          const ListTile(
-            leading: AppIcon(AppIcons.privacy),
-            title: Text('Your entries stay on this phone'),
-            subtitle: Text('Back up regularly: uninstalling the app deletes its data.'),
+          Material(
+            color: theme.colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (i, child) in children.indexed) ...[
+                  if (i > 0)
+                    Divider(height: 1, indent: 56, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+                  child,
+                ],
+              ],
+            ),
           ),
         ],
       ),

@@ -73,12 +73,14 @@ void main() {
     }
     expect(find.text('Recurring payments'), findsOneWidget);
 
-    for (final page in ['Reports', 'Recurring payments', 'Categories', 'Budgets', 'Automatic backup']) {
+    for (final page in ['Reports', 'Budgets', 'Recurring payments', 'Categories', 'Automatic backup']) {
       await tester.scrollUntilVisible(
         find.text(page),
         200,
         scrollable: find.descendant(of: find.byType(MorePage), matching: find.byType(Scrollable)).first,
       );
+      await tester.ensureVisible(find.text(page));
+      await settle();
       await tester.tap(find.text(page).first);
       await settle();
       if (page == 'Reports') {
@@ -99,6 +101,8 @@ void main() {
       -200,
       scrollable: find.descendant(of: find.byType(MorePage), matching: find.byType(Scrollable)).first,
     );
+    await tester.ensureVisible(find.text('Savings goals'));
+    await settle();
     await tester.tap(find.text('Savings goals').first);
     await settle();
     expect(find.text('Goa trip'), findsOneWidget);

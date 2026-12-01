@@ -107,51 +107,62 @@ class _NetWorthHeader extends StatelessWidget {
   const _NetWorthHeader({required this.worth});
   final NetWorth worth;
 
+  /// The teal of the report header, in light and dark alike.
+  static const _top = Color(0xFF00796B);
+  static const _bottom = Color(0xFF004D40);
+
+  /// Owed money, light enough to read on the teal.
+  static const _owed = Color(0xFFFFB4AB);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    const soft = Color(0xCCFFFFFF);
     Widget cell(String label, int value, Color color) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+          Text(label, style: theme.textTheme.labelMedium?.copyWith(color: soft)),
           const SizedBox(height: 2),
-          AnimatedMoney(value, style: theme.textTheme.titleMedium?.copyWith(color: color)),
+          AnimatedMoney(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
-    return Card.filled(
+    return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Net worth', style: theme.textTheme.labelLarge?.copyWith(color: muted)),
-            const SizedBox(height: 4),
-            FittedBox(
-              child: AnimatedMoney(
-                worth.net,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: worth.net < 0 ? MoneyColors.expense(context) : null,
-                ),
-              ),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(colors: [_top, _bottom], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        boxShadow: [BoxShadow(color: _bottom.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'NET WORTH',
+            style: theme.textTheme.labelMedium?.copyWith(color: soft, letterSpacing: 1.2, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            child: AnimatedMoney(
+              worth.net,
+              style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: Colors.white),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                cell('Assets', worth.assets, theme.colorScheme.onSurface),
-                cell(
-                  'Liabilities',
-                  worth.liabilities,
-                  worth.liabilities > 0 ? MoneyColors.expense(context) : theme.colorScheme.onSurface,
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: const Color(0x33FFFFFF)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              cell('Assets', worth.assets, Colors.white),
+              cell('Liabilities', worth.liabilities, worth.liabilities > 0 ? _owed : Colors.white),
+            ],
+          ),
+        ],
       ),
     );
   }
