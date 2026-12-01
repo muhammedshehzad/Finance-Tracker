@@ -129,6 +129,22 @@ final monthTxnsProvider = FutureProvider<List<Txn>>((ref) async {
   return ref.watch(repositoryProvider).txnsBetween(month, startOfNextMonth(month));
 });
 
+/// A month against the month before, for the Budget tab: both up to today's
+/// date while the month is running. See [comparableMonthEnds].
+final monthComparisonProvider = FutureProvider.autoDispose
+    .family<({PeriodSummary now, PeriodSummary before, DateTime? beforeThrough}), DateTime>((ref, month) async {
+      ref.watch(dbRevisionProvider);
+      final repo = ref.watch(repositoryProvider);
+      month = startOfMonth(month);
+      final ends = comparableMonthEnds(month, DateTime.now());
+      final previous = DateTime(month.year, month.month - 1);
+      return (
+        now: await repo.summary(month, ends.thisEnd),
+        before: await repo.summary(previous, ends.lastEnd),
+        beforeThrough: ends.partial ? ends.lastEnd.subtract(const Duration(days: 1)) : null,
+      );
+    });
+
 /// Income, expense and balance for a month.
 final monthSummaryProvider = FutureProvider.autoDispose.family<PeriodSummary, DateTime>((ref, month) async {
   ref.watch(dbRevisionProvider);

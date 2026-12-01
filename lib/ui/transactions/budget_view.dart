@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -23,7 +24,7 @@ class BudgetView extends ConsumerWidget {
     final budgets = ref.watch(budgetsProvider);
     final totals = ref.watch(categoryTotalsProvider((month, TxnType.expense)));
     final summary = ref.watch(monthSummaryProvider(month));
-    final lastMonth = ref.watch(monthSummaryProvider(DateTime(month.year, month.month - 1)));
+    final comparison = ref.watch(monthComparisonProvider(month));
     final lookups = ref.watch(lookupsProvider);
 
     final now = DateTime.now();
@@ -85,8 +86,15 @@ class BudgetView extends ConsumerWidget {
                     todayFraction: todayFraction,
                   ),
                 const SizedBox(height: 16),
-                if (summary.asData != null && lastMonth.asData != null)
-                  _Comparison(this_: summary.asData!.value, last: lastMonth.asData!.value),
+                if (comparison.asData?.value case final c?)
+                  _Comparison(
+                    text: budgetComparisonText(
+                      spent: c.now.expense,
+                      before: c.before.expense,
+                      lastMonth: DateTime(month.year, month.month - 1),
+                      beforeThrough: c.beforeThrough,
+                    ),
+                  ),
               ],
             );
           },
@@ -163,20 +171,38 @@ class BudgetBar extends StatelessWidget {
   }
 }
 
+/// The line under the budgets. [beforeThrough] is the last day of last month
+/// counted while this month is still running, and null for a past month.
+String budgetComparisonText({
+  required int spent,
+  required int before,
+  required DateTime lastMonth,
+  DateTime? beforeThrough,
+}) {
+  final name = DateFormat('MMMM').format(lastMonth);
+  if (beforeThrough == null) {
+    if (before == 0) return 'No spending recorded in $name to compare with.';
+    final change = (spent - before) / before;
+    final pct = (change.abs() * 100).round();
+    if (pct < 5) return 'You spent about the same as in $name (${formatMoney(before)}).';
+    return 'You spent $pct% ${change < 0 ? 'less' : 'more'} than in $name (${formatMoney(before)}).';
+  }
+  final by = DateFormat('d MMM').format(beforeThrough);
+  if (before == 0) return 'Nothing was spent by this point in $name, so there\'s nothing to compare yet.';
+  if (spent == 0) return 'Nothing spent yet this month. By $by you had spent ${formatMoney(before)}.';
+  final change = (spent - before) / before;
+  final pct = (change.abs() * 100).round();
+  if (pct < 5) return 'Spending is about the same as by this point in $name (${formatMoney(before)} by $by).';
+  return 'You\'ve spent $pct% ${change < 0 ? 'less' : 'more'} than by this point in $name '
+      '(${formatMoney(before)} by $by).';
+}
+
 class _Comparison extends StatelessWidget {
-  const _Comparison({required this.this_, required this.last});
-  final PeriodSummary this_;
-  final PeriodSummary last;
+  const _Comparison({required this.text});
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final String text;
-    if (last.expense == 0) {
-      text = 'No spending recorded last month to compare with.';
-    } else {
-      final pct = ((this_.expense / last.expense) * 100).round();
-      text = 'Spending is $pct% of last month (${formatMoney(last.expense)}).';
-    }
     return Card(
       child: ListTile(leading: const AppIcon(AppIcons.compare), title: Text(text)),
     );

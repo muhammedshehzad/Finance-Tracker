@@ -14,6 +14,22 @@ DateTime startOfNextMonth(DateTime d) => DateTime(d.year, d.month + 1);
 
 int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
+/// Where [month] and the month before it end (exclusive) when the two are
+/// compared. While [month] is running, both stop after today's date, so a
+/// few days of spending aren't set against all of last month.
+({DateTime thisEnd, DateTime lastEnd, bool partial}) comparableMonthEnds(DateTime month, DateTime now) {
+  final previous = DateTime(month.year, month.month - 1);
+  if (month.year != now.year || month.month != now.month) {
+    return (thisEnd: startOfNextMonth(month), lastEnd: DateTime(month.year, month.month), partial: false);
+  }
+  final day = now.day.clamp(1, daysInMonth(previous.year, previous.month));
+  return (
+    thisEnd: startOfDay(now).add(const Duration(days: 1)),
+    lastEnd: DateTime(previous.year, previous.month, day + 1),
+    partial: true,
+  );
+}
+
 bool isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// Adds [months] to [from] keeping the day of month at [anchorDay], clamped to
